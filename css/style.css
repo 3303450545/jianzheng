@@ -1,0 +1,405 @@
+/* ===========================================================
+   救命，我被征兵了 —— 网页文字游戏 Demo 切片
+   布局单位：--u = 舞台高度的 1%（由 engine.js 按实际尺寸写入）
+   这样所有 UI 分辨率无关，16:9 舞台缩放到任意窗口都不变形
+   =========================================================== */
+
+:root{
+  --ink: #eef2f8;
+  --gold: #e9c455;
+  --box-blue: #7fb4e8;
+  --cn-font: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC",
+             "STSong", "SimSun", "Microsoft YaHei", serif;
+}
+
+*{ box-sizing: border-box; }
+
+html, body{
+  height: 100%; margin: 0; padding: 0;
+  background: #000; overflow: hidden;
+}
+
+body{
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--cn-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 舞台：固定 16:9，居中letterbox ---------- */
+#stage{
+  position: relative;
+  width: min(100vw, 177.7778vh);
+  height: min(100vh, 56.25vw);
+  overflow: hidden;
+  background: #000;
+  color: var(--ink);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage.nofade *, #stage.nofade *::before, #stage.nofade *::after{
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+}
+
+/* ---------- 世界层 ---------- */
+#world{ position: absolute; inset: 0; }
+
+#bg-layer{ position: absolute; inset: 0; }
+
+.bg{
+  position: absolute; inset: -2.5%;   /* 留出震动余量，避免震动时露出黑边 */
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity .7s ease;
+  will-change: opacity;
+}
+
+/* ---------- 立绘 ---------- */
+#sprite-layer{
+  position: absolute; inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sprite{ position: absolute; }
+
+/* 帝皇（2200x2200 正方形画布，人物本体只占画布 y 19.0%~60.5%，高 41.5%）
+   要让人物上下顶满屏幕：
+     画布高度 = 1 / 0.415 = 241%
+     画布顶部 = -0.190 × 241% = -45.8%   （此时人物脚底正好落在屏幕底边）
+   想调大小只改 --fig-h 和 top 这两行（top = -0.19 × --fig-h） */
+.sprite.figure{
+  left: 50%;
+  --fig-h: 241%;
+  top: -45.8%;
+  height: var(--fig-h);
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  animation: idleFloat 6s ease-in-out infinite alternate;
+}
+.sprite.figure img{
+  display: block; width: 100%; height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(255, 196, 84, .30));
+}
+
+/* 偏右侧的人物（u1 / nl1 / da1，无透明通道，所以加框当肖像用） */
+.sprite.portrait{
+  right: 7%; bottom: 19%;
+  height: 46%;
+}
+.sprite.portrait img{
+  display: block; height: 100%; width: auto;
+  border: 1px solid rgba(140, 190, 240, .55);
+  box-shadow:
+    0 0 calc(var(--u) * 2.4) rgba(0, 0, 0, .85),
+    0 0 calc(var(--u) * 1.2) rgba(110, 170, 235, .28) inset;
+  background: #0a0f16;
+}
+
+/* 出场动画：帝皇与肖像分开写，避免 translateX(-50%) 的居中位移互相干扰 */
+.sprite.figure.anim-fade{ animation: spriteFade .45s ease both, idleFloat 6s ease-in-out infinite alternate; }
+.sprite.figure.anim-pop { animation: spritePopFigure .5s cubic-bezier(.2,.85,.3,1.12) both; }
+.sprite.portrait.anim-fade{ animation: spriteFade .45s ease both; }
+.sprite.portrait.anim-pop { animation: spritePopPortrait .5s cubic-bezier(.2,.85,.3,1.12) both; }
+
+@keyframes spriteFade{ from{ opacity: 0 } to{ opacity: 1 } }
+@keyframes spritePopFigure{
+  from{ opacity: 0; transform: translateX(-50%) scale(.94) }
+  to  { opacity: 1; transform: translateX(-50%) scale(1) }
+}
+@keyframes spritePopPortrait{
+  from{ opacity: 0; transform: translateY(calc(var(--u) * 2.4)) scale(.96) }
+  to  { opacity: 1; transform: translateY(0) scale(1) }
+}
+@keyframes idleFloat{
+  from{ transform: translateX(-50%) translateY(0) }
+  to  { transform: translateX(-50%) translateY(calc(var(--u) * -0.6)) }
+}
+
+/* ---------- 震动 ---------- */
+.shake{ animation: shakeIt .42s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shakeIt{
+  10%, 90% { transform: translate3d(calc(var(--u) * -0.25), 0, 0) }
+  20%, 80% { transform: translate3d(calc(var(--u) *  0.45), 0, 0) }
+  30%, 50%, 70% { transform: translate3d(calc(var(--u) * -0.7), 0, 0) }
+  40%, 60% { transform: translate3d(calc(var(--u) *  0.7), 0, 0) }
+}
+/* 帝皇本体的震动要保留水平居中位移，单独写一份 */
+.sprite.figure.shake{ animation: shakeFigure .42s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shakeFigure{
+  10%, 90% { transform: translateX(calc(-50% + var(--u) * -0.3)) }
+  20%, 80% { transform: translateX(calc(-50% + var(--u) *  0.5)) }
+  30%, 50%, 70% { transform: translateX(calc(-50% + var(--u) * -0.8)) }
+  40%, 60% { transform: translateX(calc(-50% + var(--u) *  0.8)) }
+}
+
+/* ---------- 黑幕层 ----------
+   压住「背景 + 立绘」，但压在 UI 之下，所以黑屏时对话框/叙事框照样显示。
+   默认不透明度 0（开篇的「一片黑色」靠空背景实现，不能用黑幕，
+   否则帝皇登场会被整块盖住）。 */
+#blackout{
+  position: absolute; inset: 0;
+  background: #000;
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity .7s linear;
+}
+
+/* ---------- UI 层 ---------- */
+#ui-layer{
+  position: absolute; inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.box{
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background-position: center center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .26s ease, visibility 0s linear .26s;
+}
+.box.show{
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .26s ease, visibility 0s linear 0s;
+}
+
+/* 叙事框：屏幕下半部分，通宽
+   10%+80% 的宽度正好等于贴图 1000x245 的原始比例（34.8u x 149.3u），不会拉伸 */
+.nar{
+  left: 10%; right: 10%; bottom: 0;
+  height: calc(var(--u) * 34.8);
+  background-image: url("../assets/ui/xs_box.png");
+  padding: calc(var(--u) * 3.4) 4.4% calc(var(--u) * 5.2);
+  align-items: flex-start;
+}
+/* 叙事框右下角是贴图自带的菱形装饰，不再叠加箭头 */
+.nar .cue{ display: none; }
+.nar-text{
+  width: 100%;
+  font-size: calc(var(--u) * 3.0);
+  line-height: 1.66;
+  letter-spacing: .07em;
+  white-space: pre-wrap;
+  text-shadow: 0 0 calc(var(--u) * .55) rgba(0, 0, 0, .95);
+}
+
+/* 对话框：屏幕中央，左侧有菱形花纹装饰，文字避开它
+   注意：padding 的百分比是相对「包含块宽度（舞台）」计算的，
+   所以 27% 的框内缩进要写成 0.27 * 58% ≈ 15.66% */
+.dlg{
+  left: 50%; top: 50%;
+  width: 58%;
+  height: calc(var(--u) * 18.7);
+  transform: translate(-50%, -50%);
+  background-image: url("../assets/ui/dh_box.png");
+  padding-left: 15.66%;
+  padding-right: 2.6%;
+}
+.dlg-text{
+  width: 100%;
+  font-size: calc(var(--u) * 3.0);
+  line-height: 1.5;
+  letter-spacing: .07em;
+  white-space: pre-wrap;
+  text-shadow: 0 0 calc(var(--u) * .55) rgba(0, 0, 0, .95);
+}
+
+/* 金色（帝皇的脑内声音） */
+.gold{
+  color: var(--gold);
+  text-shadow:
+    0 0 calc(var(--u) * .5) rgba(0, 0, 0, .95),
+    0 0 calc(var(--u) * 1.6) rgba(233, 196, 85, .55);
+}
+
+/* 打字机逐字 */
+.ch{ opacity: 0; }
+.ch.on{ opacity: 1; }
+
+/* 继续指示箭头 */
+.cue{
+  position: absolute;
+  right: calc(var(--u) * 2.2);
+  bottom: calc(var(--u) * 1.6);
+  font-size: calc(var(--u) * 2.2);
+  color: var(--box-blue);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.cue.on{ opacity: .9; animation: cueBlink 1.15s ease-in-out infinite; }
+@keyframes cueBlink{ 0%,100%{ opacity: .25 } 50%{ opacity: .95 } }
+
+/* ---------- 竖排三个选项（复用对话框贴图） ---------- */
+/* 上移到 36%，避开屏幕下方的叙事框 */
+#choices{
+  position: absolute;
+  left: 50%; top: 36%;
+  transform: translate(-50%, -50%);
+  width: 56%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.8);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .3s ease, visibility 0s linear .3s;
+}
+#choices.show{
+  opacity: 1; visibility: visible;
+  transition: opacity .3s ease, visibility 0s linear 0s;
+}
+.choice{
+  position: relative;
+  width: 100%;
+  aspect-ratio: 756 / 137;   /* 与 dh_box.png 同比例，不拉伸 */
+  background: url("../assets/ui/dh_box.png") center center / 100% 100% no-repeat;
+  display: flex; align-items: center;
+  padding-left: 27%; padding-right: 4.5%;
+  font-size: calc(var(--u) * 2.85);
+  line-height: 1.4;
+  letter-spacing: .07em;
+  text-shadow: 0 0 calc(var(--u) * .5) rgba(0, 0, 0, .95);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform .18s ease, filter .18s ease;
+}
+.choice::before{
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(120,180,255,0) 0%, rgba(120,180,255,.16) 100%);
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.choice:hover{ transform: translateX(calc(var(--u) * .9)); filter: brightness(1.15); }
+.choice:hover::before{ opacity: 1; }
+.choice.picked{ filter: brightness(1.5); }
+
+/* ---------- 输入名字（输入框在上，确认按钮在下方） ---------- */
+.namebox{
+  width: 58%;
+  padding-left: 15.66%;
+  padding-right: 2.6%;
+  pointer-events: auto;
+}
+.namebox-inner{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 1.1);
+  width: 100%;
+}
+
+#name-input{
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(140, 190, 240, .6);
+  color: var(--ink);
+  font-family: var(--cn-font);
+  font-size: calc(var(--u) * 2.9);
+  letter-spacing: .12em;
+  padding: calc(var(--u) * .2) 0;
+  outline: none;
+  caret-color: var(--gold);
+}
+#name-input::placeholder{
+  color: rgba(210, 225, 240, .42);
+  letter-spacing: .04em;
+  font-size: calc(var(--u) * 2.4);
+}
+
+#name-confirm{
+  flex: 0 0 auto;
+  align-self: flex-start;
+  padding: calc(var(--u) * .55) calc(var(--u) * 2.2);
+  font-family: var(--cn-font);
+  font-size: calc(var(--u) * 2.2);
+  letter-spacing: .22em;
+  text-indent: .22em;
+  color: #0a1220;
+  background: linear-gradient(180deg, #cfe4fb, #8fb8e0);
+  border: 1px solid rgba(200, 230, 255, .8);
+  box-shadow: 0 0 calc(var(--u) * 1.4) rgba(130, 185, 245, .45);
+  cursor: pointer;
+  transition: filter .18s, transform .12s;
+}
+#name-confirm:hover:not(:disabled){ filter: brightness(1.12); }
+#name-confirm:active:not(:disabled){ transform: translateY(1px); }
+#name-confirm:disabled{
+  opacity: .35;
+  cursor: not-allowed;
+  filter: grayscale(.6);
+}
+
+/* ---------- 未完待续 ---------- */
+#endcard{
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: calc(var(--u) * 3.2);
+  z-index: 8;
+  opacity: 0;
+  transition: opacity .8s ease;
+  pointer-events: none;
+}
+#endcard.show{ opacity: 1; }
+#endcard.hidden{ display: none; }
+.end-text{
+  font-size: calc(var(--u) * 7.2);
+  letter-spacing: .5em;
+  text-indent: .5em;
+  color: #dfe7f2;
+  text-shadow: 0 0 calc(var(--u) * 3) rgba(140, 190, 245, .35);
+}
+.end-hint{
+  font-size: calc(var(--u) * 2.2);
+  letter-spacing: .28em;
+  color: rgba(190, 208, 228, .55);
+  opacity: 0;
+  transition: opacity .6s ease;
+  animation: cueBlink 2s ease-in-out infinite;
+}
+.end-hint.on{ opacity: 1; }
+
+/* ---------- 载入 / 提示 ---------- */
+#loading{
+  position: absolute; inset: 0;
+  z-index: 20;
+  background: #000;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .6s ease;
+}
+#loading.done{ opacity: 0; pointer-events: none; }
+.loading-text{
+  font-size: calc(var(--u) * 2.6);
+  letter-spacing: .55em;
+  text-indent: .55em;
+  color: rgba(200, 215, 232, .55);
+  animation: cueBlink 1.6s ease-in-out infinite;
+}
+
+#hint-tap{
+  position: absolute;
+  right: calc(var(--u) * 2.6);
+  top: calc(var(--u) * 2.4);
+  z-index: 9;
+  font-size: calc(var(--u) * 1.9);
+  letter-spacing: .2em;
+  color: rgba(190, 208, 228, .42);
+  animation: cueBlink 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+#hint-tap.hidden{ display: none; }

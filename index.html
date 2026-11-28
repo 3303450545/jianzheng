@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>救命，我被征兵了 · 网页文字游戏 Demo 切片</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060a10'/%3E%3Ctext x='16' y='24' font-size='22' text-anchor='middle' fill='%23e9c455' font-family='serif'%3E%2B%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="stage" style="--u:1px">
+
+  <!-- 世界层：背景 + 立绘（画面震动作用于这一层） -->
+  <div id="world">
+    <div id="bg-layer">
+      <div class="bg" id="bgA"></div>
+      <div class="bg" id="bgB"></div>
+    </div>
+    <div id="sprite-layer"></div>
+  </div>
+
+  <!-- 黑屏层：压在背景与立绘之上、UI 之下 -->
+  <div id="blackout"></div>
+
+  <!-- UI 层：叙事框 / 对话框 / 选项 / 输入框 -->
+  <div id="ui-layer">
+
+    <div class="box nar hidden" id="narration">
+      <div class="nar-text" id="nar-text"></div>
+      <div class="cue" id="nar-cue">▼</div>
+    </div>
+
+    <div class="box dlg hidden" id="dialogue">
+      <div class="dlg-text" id="dlg-text"></div>
+      <div class="cue" id="dlg-cue">▼</div>
+    </div>
+
+    <div id="choices"></div>
+
+    <div class="box dlg namebox hidden" id="namebox">
+      <div class="namebox-inner">
+        <input id="name-input" type="text" maxlength="9" autocomplete="off" spellcheck="false"
+               placeholder="在此输入名字（9 字以内）">
+        <button id="name-confirm" disabled>确 认</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="endcard" class="hidden">
+    <div class="end-text" id="end-text"></div>
+    <div class="end-hint" id="end-hint">点击重新开始</div>
+  </div>
+
+  <div id="loading">
+    <div class="loading-text">载 入 中</div>
+  </div>
+
+  <div id="hint-tap" class="hidden">点击任意位置继续</div>
+</div>
+
+<script src="js/story.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>
